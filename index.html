@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Halda Factory Model</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Plus Jakarta Sans', Lato, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+const COLORS = {
+  dark: "#0D0D0D",
+  light: "#FFFFFF",
+  blue: "#4FABFF",
+  purple: "#907FFF",
+  yellow: "#FFDF44",
+  coral: "#FE8576",
+  body: "#333333",
+  muted: "#666666",
+  bgCard: "#FFFFFF",
+  green: "#34D399",
+  red: "#F87171",
+};
+
+const ROLE_MAP = [
+  {
+    id: "pm-ux",
+    label: "Product / UX",
+    icon: "\u{1F3A8}",
+    newTitle: "Vertical Owner",
+    factories: ["strategy", "product"],
+    primaryFactory: "product",
+    summary: "You become a Vertical Owner \u2014 accountable for an entire initiative from idea through revenue. You no longer hand off specs and wait. You steer work through every factory and own the outcome end-to-end.",
+    whatChanges: [
+      "You own the full pipeline, not just discovery and specs",
+      "Strategy Factory skills replace ad-hoc slide decks and gut calls",
+      "You validate with data (JTBD, fake-door tests) before engineering starts",
+      "You set direction; AI agents + skills do the production volume",
+    ],
+    whatStays: "Deep customer empathy, design thinking, prioritization instincts \u2014 these become MORE valuable because you're encoding them into skills that scale.",
+  },
+  {
+    id: "engineer",
+    label: "Engineer",
+    icon: "\u2699\uFE0F",
+    newTitle: "Factory Builder or Skill Builder",
+    factories: ["engineering"],
+    primaryFactory: "engineering",
+    summary: "Engineers split into two high-leverage paths. Factory Builders improve the production system itself \u2014 tooling, CI/CD, developer experience. Skill Builders encode deep domain expertise (security, data modeling, accessibility) into reusable harnesses that AI agents use to ship quality code.",
+    whatChanges: [
+      "You write less production code directly \u2014 AI agents handle volume",
+      "You build skills (guardrails, harnesses, test suites) that make AI output reliable",
+      "Factory Builders optimize the pipeline: faster builds, better deploys, smarter automation",
+      "Your expertise compounds \u2014 a skill you build gets used on every future feature",
+    ],
+    whatStays: "System design, architecture decisions, debugging complex issues, code review \u2014 the hard problems stay human. You just stop doing the repetitive parts.",
+  },
+  {
+    id: "marketing",
+    label: "Marketing",
+    icon: "\u{1F4E3}",
+    newTitle: "Skill Builder (Marketing Factory)",
+    factories: ["marketing"],
+    primaryFactory: "marketing",
+    summary: "You become the voice encoder. Your expertise in messaging, positioning, and brand gets built into skills that produce GTM materials at scale \u2014 consistent, on-brand, and fast. You focus on strategy and quality; AI handles production volume.",
+    whatChanges: [
+      "You build skills (brand voice, GTM templates, launch sequences) instead of writing every blog post",
+      "AI drafts content using your skills; you curate and refine",
+      "Launch timelines compress dramatically \u2014 full GTM packages generate in hours, not weeks",
+      "You become a quality gate, not a bottleneck",
+    ],
+    whatStays: "Creative strategy, brand intuition, audience empathy, storytelling craft \u2014 these are what make your skills effective. The AI can't build the skill; only you can.",
+  },
+  {
+    id: "ops",
+    label: "Operations",
+    icon: "\u{1F527}",
+    newTitle: "Skill Builder (Operations Factory)",
+    factories: ["operations"],
+    primaryFactory: "operations",
+    summary: "You encode your operational playbooks into skills that run continuously. Partner onboarding, conversion optimization, health monitoring \u2014 these become automated systems that you design and refine, not manual processes you execute.",
+    whatChanges: [
+      "Manual partner setup becomes skill-driven \u2014 you design the workflow, AI executes it",
+      "Monitoring becomes proactive: Health Score skills flag issues before partners notice",
+      "Your onboarding expertise scales to every new partner simultaneously",
+      "You shift from firefighting to system design",
+    ],
+    whatStays: "Partner relationships, operational judgment, escalation handling \u2014 humans own the relationship. Skills handle the routine so you can focus on the exceptions.",
+  },
+  {
+    id: "am",
+    label: "Account Management",
+    icon: "\u{1F91D}",
+    newTitle: "Skill Builder (AM Factory)",
+    factories: ["account-management"],
+    primaryFactory: "account-management",
+    summary: "Your institutional knowledge about what makes partners successful becomes encoded into skills. ESR decks, renewal prep, strategic recommendations \u2014 these generate automatically from data. You become the strategist, not the report builder.",
+    whatChanges: [
+      "ESR and QBR decks auto-generate from partner data (you already have this skill!)",
+      "Renewal risk scoring runs continuously, not just at renewal time",
+      "Upsell identification is data-driven, surfaced proactively by skills",
+      "You spend time on strategic conversations, not data wrangling",
+    ],
+    whatStays: "Relationship building, strategic advising, negotiation, empathy \u2014 the human side of AM is irreplaceable. Skills amplify your impact per account.",
+  },
+  {
+    id: "sales",
+    label: "Sales",
+    icon: "\u{1F4BC}",
+    newTitle: "Skill Builder (Sales Factory)",
+    factories: ["sales"],
+    primaryFactory: "sales",
+    summary: "Every sales motion gets a personalized, data-rich arsenal generated on demand. Demos tailored to the prospect, decks with their enrollment data, proposals with custom pricing \u2014 all from skills built on your winning patterns.",
+    whatChanges: [
+      "Demo environments auto-configure for each prospect's profile",
+      "Pitch decks generate with prospect-specific data and positioning",
+      "Your best selling motions get encoded into skills that every rep can use",
+      "Proposal generation drops from days to minutes",
+    ],
+    whatStays: "Relationship building, reading the room, creative deal structuring, discovery \u2014 the art of selling stays human. Skills eliminate the prep work.",
+  },
+  {
+    id: "leadership",
+    label: "Leadership",
+    icon: "\u{1F451}",
+    newTitle: "Factory Portfolio Owner",
+    factories: ["strategy", "product", "engineering", "marketing", "operations", "account-management", "sales"],
+    primaryFactory: "strategy",
+    summary: "You oversee the entire factory pipeline. Your job is resource allocation across factories, removing cross-factory bottlenecks, and ensuring feedback loops work. You see the full value stream from idea to revenue.",
+    whatChanges: [
+      "Visibility into every factory's throughput, cycle time, and quality metrics",
+      "Resource decisions become data-driven: invest in the factory with the biggest bottleneck",
+      "Cross-factory feedback loops become your primary optimization lever",
+      "You set skill investment priorities based on maturity levels and ROI",
+    ],
+    whatStays: "Vision, culture, hiring, strategic bets \u2014 the decisions that define the company. The factory model gives you better data to make those calls.",
+  },
+];
+
+const factories = [
+  {
+    id: "strategy", name: "Strategy", fullName: "Strategy Factory", icon: "\u{1F3AF}", accent: COLORS.blue,
+    tagline: "Raw Ideas \u2192 Go / No-Go",
+    description: "The first gate. Raw ideas are stress-tested against market reality, financial viability, and strategic alignment before any product work begins.",
+    input: "Raw Ideas & Opportunities", output: "Go / No-Go Decision + Strategic Brief",
+    skills: [
+      { name: "Market Analysis", desc: "Automated TAM/SAM/SOM sizing, trend detection, market signal aggregation" },
+      { name: "Financial Modeling", desc: "Revenue projections, unit economics, ROI scenarios with sensitivity analysis" },
+      { name: "Vision & Roadmap", desc: "Strategic narrative generation, initiative sequencing, dependency mapping" },
+      { name: "Competitive Analysis", desc: "Feature parity tracking, positioning gap analysis, competitive intelligence" },
+      { name: "SWOT Analysis", desc: "Structured strength/weakness/opportunity/threat assessment with scoring" },
+      { name: "Kill Criteria", desc: "Predefined viability thresholds that auto-reject ideas below benchmarks \u2014 prevents zombie initiatives" },
+    ],
+    metric: "Idea-to-Decision Cycle Time",
+    conveyorItems: ["Market Signal", "New Idea", "Partner Request", "Trend Data", "Customer Pain"],
+  },
+  {
+    id: "product", name: "Product & Design", fullName: "Product & Design Factory", icon: "\u270F\uFE0F", accent: COLORS.purple,
+    tagline: "Validated Ideas \u2192 Validated Roadmap",
+    description: "Validated ideas get shaped into detailed product specs. Customer voices drive every decision. Nothing moves to engineering without real evidence.",
+    input: "Approved Strategic Brief", output: "Validated Roadmap + Design Specs",
+    skills: [
+      { name: "Customer Interviewing", desc: "AI-assisted interview scheduling, transcript analysis, insight extraction" },
+      { name: "Competitive Product Eval", desc: "Systematic teardowns, UX benchmarking, feature-gap scoring" },
+      { name: "Jobs-to-Be-Done (JTBD)", desc: "Demand-side analysis, job mapping, outcome-driven innovation framework" },
+      { name: "Prototype Design", desc: "Rapid wireframing, interactive mockups, design system compliance checking" },
+      { name: "Idea Validation", desc: "Fake-door tests, survey deployment, signal-vs-noise scoring" },
+      { name: "Confidence Score", desc: "Aggregates validation signals into a single readiness metric \u2014 only items above threshold advance" },
+    ],
+    metric: "Validation-to-Spec Throughput",
+    conveyorItems: ["User Story", "JTBD Card", "Prototype", "Interview Insight", "Validation Test"],
+  },
+  {
+    id: "engineering", name: "Engineering", fullName: "Engineering Factory", icon: "\u2699\uFE0F", accent: COLORS.blue,
+    tagline: "Product Specs \u2192 Production Code",
+    description: "The core production line. Agentic AI tools (Claude, Codex) handle code generation on the conveyor belt while domain-expert skill builders ensure quality through specialized harnesses.",
+    input: "Validated Product Specs", output: "Production-Deployed Code",
+    skills: [
+      { name: "Integrations", desc: "API contract generation, webhook orchestration, partner system connectivity" },
+      { name: "Security", desc: "Automated threat modeling, OWASP compliance scanning, pen-test harnesses" },
+      { name: "Accessibility", desc: "WCAG validation, screen-reader testing, inclusive design pattern enforcement" },
+      { name: "Data Modeling", desc: "Schema design, migration generation, query optimization, data lineage" },
+      { name: "Testing Harnesses", desc: "Auto-generated test suites, mutation testing, coverage enforcement" },
+      { name: "CI/CD Pipelines", desc: "Build orchestration, canary deployments, rollback automation" },
+      { name: "Deployment Readiness", desc: "Pre-flight checklist that gates every deploy \u2014 security, tests, perf, accessibility all green" },
+    ],
+    metric: "Spec-to-Deploy Lead Time",
+    conveyorItems: ["Feature Spec", "Bug Fix", "Integration", "Migration", "Refactor"],
+  },
+  {
+    id: "marketing", name: "Marketing", fullName: "Marketing Factory", icon: "\u{1F4E3}", accent: COLORS.coral,
+    tagline: "Shipped Product \u2192 Market Awareness",
+    description: "Turns shipped features into market momentum. Every launch gets a full GTM package, generated and deployed through skills that maintain brand consistency at scale.",
+    input: "Shipped Features + Product Docs", output: "GTM Package (Content, Pages, Campaigns)",
+    skills: [
+      { name: "GTM Documentation", desc: "Launch briefs, positioning docs, messaging frameworks, battlecards" },
+      { name: "Blog & Content", desc: "SEO-optimized posts, thought leadership, case study generation" },
+      { name: "Website Design/Dev", desc: "Landing page creation, A/B variant generation, conversion optimization" },
+      { name: "Social & Email", desc: "Campaign copy, drip sequences, social calendar generation" },
+      { name: "Brand Consistency", desc: "Audits every output against Halda voice guidelines \u2014 automated brand police" },
+      { name: "Launch Sequencing", desc: "Auto-orchestrates rollout cadence across all channels for maximum impact" },
+    ],
+    metric: "Feature-to-GTM Cycle Time",
+    conveyorItems: ["Launch Brief", "Blog Draft", "Landing Page", "Case Study", "Email Drip"],
+  },
+  {
+    id: "operations", name: "Operations", fullName: "Operations Factory", icon: "\u{1F527}", accent: COLORS.yellow,
+    tagline: "Deployed Product \u2192 Partner Enablement",
+    description: "Bridges the gap between what engineering ships and what partners actually use. Handles deployment, configuration, and ongoing optimization for every account.",
+    input: "Production Code + Partner Configs", output: "Deployed & Optimized Partner Instances",
+    skills: [
+      { name: "MCP Deployment", desc: "Partner-specific instance provisioning, config management, environment setup" },
+      { name: "Conversion Optimization", desc: "Funnel analysis, A/B test orchestration, performance tuning intelligence" },
+      { name: "Partner Onboarding", desc: "Guided setup workflows, integration health checks, go-live checklists" },
+      { name: "Monitoring & Alerting", desc: "SLA tracking, anomaly detection, proactive issue remediation" },
+      { name: "Health Score", desc: "Continuous partner instance monitoring that auto-triggers optimization when metrics drop" },
+    ],
+    metric: "Time-to-Value for New Partners",
+    conveyorItems: ["Deploy Config", "Health Check", "Optimization", "Onboarding", "SLA Review"],
+  },
+  {
+    id: "account-management", name: "Account Mgmt", fullName: "Account Management Factory", icon: "\u{1F91D}", accent: COLORS.purple,
+    tagline: "Active Partners \u2192 Retained & Growing",
+    description: "Transforms reactive account management into a proactive, intelligence-driven operation. Every partner interaction is informed by data, every recommendation evidence-based.",
+    input: "Active Partner Accounts + Usage Data", output: "Strategic Recommendations + Renewals",
+    skills: [
+      { name: "Project Management", desc: "Timeline tracking, milestone automation, stakeholder update generation" },
+      { name: "Strategic Recommendations", desc: "Data-driven upsell identification, usage pattern analysis, ROI reporting" },
+      { name: "Renewal Management", desc: "Renewal risk scoring, timeline automation, negotiation preparation" },
+      { name: "Executive Reporting (ESR)", desc: "Automated QBR deck generation, enrollment analytics, funnel insights" },
+      { name: "Churn Prediction", desc: "Flags at-risk accounts 90 days before renewal based on engagement signals" },
+    ],
+    metric: "Net Revenue Retention",
+    conveyorItems: ["QBR Deck", "Renewal Brief", "Usage Report", "Upsell Signal", "Risk Alert"],
+  },
+  {
+    id: "sales", name: "Sales", fullName: "Sales Factory", icon: "\u{1F4BC}", accent: COLORS.coral,
+    tagline: "Prospects \u2192 Closed Deals",
+    description: "Equips every rep with enterprise-grade materials on demand. Demos are personalized, decks are data-rich, and follow-ups are automated \u2014 all generated through skills.",
+    input: "Qualified Leads + Product Capabilities", output: "Personalized Demos, Decks & Proposals",
+    skills: [
+      { name: "Demo Builder", desc: "Prospect-specific demo environments, data seeding, guided walkthrough scripts" },
+      { name: "Presentation Generator", desc: "Custom pitch decks, ROI calculators, competitive positioning slides" },
+      { name: "Proposal Automation", desc: "Pricing configuration, contract generation, approval workflow automation" },
+      { name: "Objection Handling", desc: "Real-time competitive intel, response playbooks, win/loss analysis" },
+      { name: "Win Pattern", desc: "Analyzes closed-won deals to identify and replicate successful selling motions" },
+    ],
+    metric: "Sales Cycle Velocity",
+    conveyorItems: ["Demo Script", "Pitch Deck", "Proposal", "ROI Calc", "Follow-Up"],
+  },
+];
+
+// Components
+
+function ConveyorBelt({ items, accent }) {
+  const ITEM_COUNT = 6;
+  const CYCLE_MS = 14000;
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => setTick((t) => t + 1), 30);
+    return () => clearInterval(interval);
+  }, []);
+
+  const renderItems = [];
+  for (let i = 0; i < ITEM_COUNT; i++) {
+    const stagger = i * (CYCLE_MS / ITEM_COUNT / 30);
+    const localTick = (tick - stagger + 10000) % (CYCLE_MS / 30);
+    const totalFrames = CYCLE_MS / 30;
+    const progress = localTick / totalFrames;
+    const x = -5 + progress * 110;
+    let y = 0, opacity = 1, scale = 1;
+
+    if (progress < 0.1) {
+      const dp = progress / 0.1;
+      y = -30 * (1 - dp * dp);
+      opacity = 0.3 + 0.7 * dp;
+      scale = 0.8 + 0.2 * dp;
+    } else if (progress > 0.88) {
+      const fp = (progress - 0.88) / 0.12;
+      y = 30 * fp * fp;
+      opacity = 1 - fp;
+      scale = 1 - 0.2 * fp;
+    }
+
+    const itemIndex = (i + Math.floor(tick / totalFrames)) % items.length;
+
+    renderItems.push(
+      <div key={i} style={{ position: "absolute", left: `${x}%`, top: "50%", transform: `translate(-50%, -50%) translateY(${y}px) scale(${scale})`, opacity, transition: "none", whiteSpace: "nowrap" }}>
+        <span style={{ display: "inline-block", padding: "5px 14px", background: COLORS.bgCard, borderRadius: 20, fontSize: 11, fontWeight: 600, color: COLORS.body, border: `1px solid ${accent}35`, boxShadow: `0 2px 6px ${accent}15` }}>
+          {items[itemIndex]}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ position: "relative", height: 64, borderRadius: 12, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 16, right: 16, top: "55%", height: 6, borderRadius: 3, background: `linear-gradient(90deg, ${accent}30, ${accent}15)` }} />
+      <svg style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", opacity: 0.25 }} width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M6 10H14M14 10L10 6M14 10L10 14" stroke={accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <svg style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", opacity: 0.25 }} width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M6 10H14M14 10L10 6M14 10L10 14" stroke={accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <div style={{ position: "absolute", left: 12, top: "55%", width: 14, height: 14, borderRadius: 7, border: `2px solid ${accent}30`, background: `${accent}10`, transform: "translateY(-50%)" }} />
+      <div style={{ position: "absolute", right: 12, top: "55%", width: 14, height: 14, borderRadius: 7, border: `2px solid ${accent}30`, background: `${accent}10`, transform: "translateY(-50%)" }} />
+      {renderItems}
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 32, background: "linear-gradient(90deg, #F3F4F6, transparent)", zIndex: 2 }} />
+      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 32, background: "linear-gradient(270deg, #F3F4F6, transparent)", zIndex: 2 }} />
+    </div>
+  );
+}
+
+function SkillCard({ skill, accent }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} style={{
+      padding: "10px 14px", background: hovered ? `${accent}12` : COLORS.bgCard,
+      borderRadius: 12, border: `1px solid ${hovered ? accent : "#E5E7EB"}`,
+      cursor: "default", transition: "all 0.2s ease", flex: "1 1 calc(50% - 6px)", minWidth: 200, position: "relative",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 3 }}>
+        <div style={{ fontWeight: 700, fontSize: 13, color: COLORS.dark }}>{skill.name}</div>
+      </div>
+      <div style={{ fontSize: 11, color: COLORS.muted, lineHeight: 1.5 }}>{skill.desc}</div>
+    </div>
+  );
+}
+
+function Arrow() {
+  return (
+    <div style={{ display: "flex", alignItems: "center", padding: "0 1px", flexShrink: 0 }}>
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </div>
+  );
+}
+
+function SectionLabel({ children }) {
+  return <div style={{ fontSize: 9, fontWeight: 700, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>{children}</div>;
+}
+
+// Main App
+
+function FactoryModelPrototype() {
+  const [activeFactory, setActiveFactory] = useState("strategy");
+  const [selectedRole, setSelectedRole] = useState(null);
+  const [view, setView] = useState("overview");
+  const detailRef = useRef(null);
+
+  const active = factories.find((f) => f.id === activeFactory);
+  const activeRole = ROLE_MAP.find((r) => r.id === selectedRole);
+
+  const handleFactoryClick = (id) => {
+    setActiveFactory(id);
+    setTimeout(() => { if (detailRef.current) detailRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 50);
+  };
+
+  return (
+    <div style={{ fontFamily: "'Plus Jakarta Sans', Lato, Helvetica, sans-serif", background: "#F3F4F6", minHeight: "100vh" }}>
+
+      {/* HEADER */}
+      <div style={{ background: COLORS.dark, padding: "28px 28px 20px", borderBottom: `3px solid ${COLORS.blue}` }}>
+        <div style={{ maxWidth: 1140, margin: "0 auto" }}>
+          <h1 style={{ color: COLORS.light, fontSize: 26, fontWeight: 800, margin: "0 0 6px" }}>The Halda Factory Model</h1>
+          <p style={{ color: "#94A3B8", fontSize: 14, margin: 0, maxWidth: 680, lineHeight: 1.6 }}>
+            AI-powered skill factories that transform how we build, ship, and grow. Every initiative flows through specialized factories — each with agentic AI tools, domain-expert skills, and factory builders who make the system better over time.
+          </p>
+          <div style={{ display: "flex", gap: 4, marginTop: 18, background: "#1A1A2E", borderRadius: 12, padding: 4, width: "fit-content" }}>
+            {[
+              { id: "overview", label: "Overview" },
+              { id: "roles", label: "Roles" },
+              { id: "pipeline", label: "Factory Pipeline" },
+              { id: "my-role", label: "Find My Role" },
+              { id: "examples", label: "Examples" },
+            ].map((v) => (
+              <button key={v.id} onClick={() => setView(v.id)} style={{
+                padding: "8px 20px", borderRadius: 10, border: "none",
+                background: view === v.id ? COLORS.blue : "transparent",
+                color: view === v.id ? COLORS.dark : "#94A3B8",
+                fontSize: 13, fontWeight: 700, cursor: "pointer", transition: "all 0.2s",
+              }}>{v.label}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1140, margin: "0 auto", padding: "20px 28px 64px" }}>
+
+        {/* VIEW: OVERVIEW */}
+        {view === "overview" && (
+          <div>
+            <div style={{ textAlign: "center", marginBottom: 36, paddingTop: 8 }}>
+              <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.dark, margin: "0 0 8px" }}>Encode expertise. Let AI do the volume.</h2>
+              <p style={{ fontSize: 14, color: COLORS.muted, margin: "0 auto", maxWidth: 560, lineHeight: 1.6 }}>
+                Domain experts build skills. AI agents use those skills to produce work at scale. Every skill makes the whole system smarter.
+              </p>
+            </div>
+
+            <div style={{ background: COLORS.dark, borderRadius: 24, padding: "36px 40px", marginBottom: 28, position: "relative", overflow: "hidden" }}>
+              <div style={{ position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%", border: `1px solid ${COLORS.blue}12`, pointerEvents: "none" }} />
+              <div style={{ position: "absolute", bottom: -40, left: -40, width: 150, height: 150, borderRadius: "50%", border: `1px solid ${COLORS.purple}12`, pointerEvents: "none" }} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0, flexWrap: "wrap" }}>
+                {[
+                  { icon: "\u{1F9E0}", label: "Expert Knowledge", sub: "Lives in people's heads", color: COLORS.coral },
+                  { icon: "\u270D\uFE0F", label: "Encoded Into Skills", sub: "Reusable & improvable", color: COLORS.purple },
+                  { icon: "\u{1F916}", label: "AI Executes at Scale", sub: "Guided by skills", color: COLORS.blue },
+                  { icon: "\u{1F4CA}", label: "Eval & Feedback", sub: "Quality measured", color: COLORS.green },
+                  { icon: "\u{1F504}", label: "Skills Get Better", sub: "Compounding loop", color: COLORS.yellow },
+                ].map((step, i) => (
+                  <div key={step.label} style={{ display: "flex", alignItems: "center" }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 130, textAlign: "center" }}>
+                      <div style={{ width: 56, height: 56, borderRadius: 28, background: `${step.color}18`, border: `2px solid ${step.color}50`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, marginBottom: 10 }}>{step.icon}</div>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: COLORS.light, marginBottom: 2 }}>{step.label}</div>
+                      <div style={{ fontSize: 10, color: "#94A3B8" }}>{step.sub}</div>
+                    </div>
+                    {i < 4 && (
+                      <svg width="32" height="20" viewBox="0 0 32 20" fill="none" style={{ flexShrink: 0, margin: "0 -2px" }}>
+                        <path d="M4 10H28M28 10L22 5M28 10L22 15" stroke="#94A3B840" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 16px", borderRadius: 20, background: `${COLORS.yellow}12`, border: `1px solid ${COLORS.yellow}25` }}>
+                  <span style={{ fontSize: 10, color: COLORS.yellow, fontWeight: 700 }}>{"\u21A9"} FEEDBACK LOOPS BACK TO STEP 1 — EXPERTISE COMPOUNDS OVER TIME</span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 28 }}>
+              {[
+                { icon: "\u{1F4C8}", accent: COLORS.blue, title: "Compounds", sub: "Every skill makes the next one better. Knowledge never leaves." },
+                { icon: "\u26A1", accent: COLORS.coral, title: "10x Faster", sub: "6-week features ship in days. Handoffs become automated flows." },
+                { icon: "\u{1F6E1}\uFE0F", accent: COLORS.purple, title: "Quality Built In", sub: "Humans build harnesses. AI follows them. Output is consistent." },
+                { icon: "\u{1F680}", accent: COLORS.yellow, title: "Scales Smart", sub: "Better skills = more output. Grow by encoding, not hiring." },
+              ].map((p) => (
+                <div key={p.title} style={{ background: COLORS.bgCard, borderRadius: 16, border: "1px solid #E5E7EB", padding: "24px 20px", textAlign: "center" }}>
+                  <div style={{ width: 48, height: 48, borderRadius: 24, background: `${p.accent}12`, border: `1px solid ${p.accent}25`, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22, marginBottom: 12 }}>{p.icon}</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: COLORS.dark, marginBottom: 4 }}>{p.title}</div>
+                  <div style={{ fontSize: 12, color: COLORS.muted, lineHeight: 1.5 }}>{p.sub}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: EXAMPLES */}
+        {view === "examples" && (
+          <div>
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.dark, margin: "0 0 6px" }}>How It Works in Practice</h2>
+              <p style={{ fontSize: 14, color: COLORS.muted, margin: 0, maxWidth: 700, lineHeight: 1.6 }}>
+                Walk through real scenarios showing how work flows through the factory model — from initial idea to delivered outcome.
+              </p>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              {[
+                {
+                  title: "New Feature: AI Search Autocomplete", accent: COLORS.blue, timeline: "2 weeks (vs. ~8 weeks traditional)",
+                  steps: [
+                    { factory: "Strategy", icon: "\u{1F3AF}", action: "Market Analysis skill identifies search autocomplete as high-impact based on competitor data and partner requests. Kill Criteria skill confirms: TAM is sufficient, technical feasibility is green.", result: "Go decision + strategic brief in 1 day" },
+                    { factory: "Product & Design", icon: "\u270F\uFE0F", action: "JTBD skill maps student search behavior. Prototype Design skill generates 3 interactive mockups. Idea Validation skill runs a fake-door test with 2 partner sites.", result: "Validated spec with 87% confidence score in 3 days" },
+                    { factory: "Engineering", icon: "\u2699\uFE0F", action: "AI agents generate the implementation from the spec. Security skill runs threat modeling. Testing Harnesses skill generates test suites. Deployment Readiness skill gates the deploy.", result: "Production code shipped in 5 days" },
+                    { factory: "Marketing", icon: "\u{1F4E3}", action: "GTM Documentation skill generates launch brief and positioning. Blog & Content skill writes the announcement post. Brand Consistency skill audits everything.", result: "Full GTM package ready in 1 day" },
+                    { factory: "Operations", icon: "\u{1F527}", action: "MCP Deployment skill rolls the feature out to partner instances. Monitoring & Alerting skill watches for anomalies during rollout.", result: "All partners live in 2 days" },
+                    { factory: "Account Mgmt", icon: "\u{1F91D}", action: "Strategic Recommendations skill generates partner-specific talking points showing projected impact. ESR skill updates QBR decks automatically.", result: "AMs have personalized talking points same day" },
+                  ],
+                },
+                {
+                  title: "Quarterly Business Review (QBR) Prep", accent: COLORS.purple, timeline: "2 hours (vs. ~2 days traditional)",
+                  steps: [
+                    { factory: "Account Mgmt", icon: "\u{1F91D}", action: "ESR skill pulls enrollment data, funnel metrics, AI search analytics, and campaign performance from Snowflake. Generates a branded deck with student highlights, demographic breakdown, and stealth applicant analysis.", result: "Complete 30-slide QBR deck auto-generated" },
+                    { factory: "Sales", icon: "\u{1F4BC}", action: "Win Pattern skill identifies upsell opportunities based on partner usage patterns. Presentation Generator skill adds ROI projections and expansion pricing to the deck.", result: "Upsell slide with data-backed recommendations" },
+                    { factory: "Strategy", icon: "\u{1F3AF}", action: "Competitive Analysis skill adds market context — how this partner compares to similar institutions and where they're leaving value on the table.", result: "Strategic context slide added" },
+                  ],
+                },
+                {
+                  title: "New Partner Onboarding", accent: COLORS.coral, timeline: "3 days (vs. ~3 weeks traditional)",
+                  steps: [
+                    { factory: "Sales", icon: "\u{1F4BC}", action: "Proposal Automation skill finalizes contract and generates implementation plan. Demo Builder skill creates a pre-configured demo with partner branding.", result: "Signed deal transitions to ops seamlessly" },
+                    { factory: "Operations", icon: "\u{1F527}", action: "Partner Onboarding skill generates integration checklist, configures partner instance, sets up data connections. MCP Deployment skill provisions the environment.", result: "Partner instance live and configured in 1 day" },
+                    { factory: "Account Mgmt", icon: "\u{1F91D}", action: "Project Management skill creates timeline with milestones. Strategic Recommendations skill builds a 90-day success plan based on similar partner outcomes.", result: "AM has full partner context and plan from day 1" },
+                    { factory: "Marketing", icon: "\u{1F4E3}", action: "Blog & Content skill drafts a partner announcement. Social & Email skill generates a co-branded launch sequence.", result: "Launch communications ready same day" },
+                  ],
+                },
+                {
+                  title: "Critical Bug: Form Conversion Drop", accent: COLORS.yellow, timeline: "4 hours (vs. ~2 days traditional)",
+                  steps: [
+                    { factory: "Operations", icon: "\u{1F527}", action: "Monitoring & Alerting skill detects conversion rate anomaly across 12 partner instances. Health Score skill flags severity and affected accounts.", result: "Alert triggers within 15 minutes of anomaly" },
+                    { factory: "Engineering", icon: "\u2699\uFE0F", action: "AI agents generate diagnostic queries and identify the root cause (CSS regression from last deploy). Testing Harnesses skill confirms the fix. CI/CD Pipelines skill deploys the hotfix.", result: "Fix deployed in 2 hours" },
+                    { factory: "Account Mgmt", icon: "\u{1F91D}", action: "Strategic Recommendations skill generates impact reports for each affected partner. ESR skill updates dashboards to show the dip was temporary.", result: "Proactive partner communication sent before they notice" },
+                  ],
+                },
+              ].map((example) => (
+                <div key={example.title} style={{ background: COLORS.bgCard, borderRadius: 20, overflow: "hidden", border: "1px solid #E5E7EB", boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
+                  <div style={{ padding: "20px 28px", borderBottom: "1px solid #E5E7EB", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                    <div>
+                      <h3 style={{ fontSize: 17, fontWeight: 800, color: COLORS.dark, margin: "0 0 3px" }}>{example.title}</h3>
+                    </div>
+                    <div style={{ padding: "6px 14px", borderRadius: 20, background: `${example.accent}12`, border: `1px solid ${example.accent}30` }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: example.accent }}>{example.timeline}</span>
+                    </div>
+                  </div>
+                  <div style={{ padding: "16px 28px 20px" }}>
+                    {example.steps.map((step, i) => (
+                      <div key={i} style={{ display: "flex", gap: 16 }}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0, width: 28 }}>
+                          <div style={{ width: 28, height: 28, borderRadius: 14, background: `${example.accent}15`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>{step.icon}</div>
+                          {i < example.steps.length - 1 && <div style={{ width: 2, flex: 1, background: `${example.accent}20`, margin: "4px 0" }} />}
+                        </div>
+                        <div style={{ flex: 1, paddingBottom: i < example.steps.length - 1 ? 14 : 0 }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: example.accent, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>{step.factory}</div>
+                          <div style={{ fontSize: 12, color: COLORS.body, lineHeight: 1.6, marginBottom: 4 }}>{step.action}</div>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.dark, background: `${example.accent}08`, padding: "4px 10px", borderRadius: 8, display: "inline-block" }}>{step.result}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: FIND MY ROLE */}
+        {view === "my-role" && (
+          <div>
+            <div style={{ marginBottom: 20 }}>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.dark, margin: "0 0 6px" }}>Where Do I Fit?</h2>
+              <p style={{ fontSize: 14, color: COLORS.muted, margin: 0 }}>Select your current role to see how it maps to the factory model.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10, marginBottom: 24 }}>
+              {ROLE_MAP.map((role) => {
+                const pAccent = factories.find(f => f.id === role.primaryFactory)?.accent || COLORS.blue;
+                return (
+                  <button key={role.id} onClick={() => setSelectedRole(role.id)} style={{
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "16px 12px",
+                    background: selectedRole === role.id ? pAccent : COLORS.bgCard,
+                    border: `2px solid ${selectedRole === role.id ? pAccent : "#E5E7EB"}`,
+                    borderRadius: 16, cursor: "pointer", transition: "all 0.2s",
+                    transform: selectedRole === role.id ? "translateY(-3px)" : "none",
+                    boxShadow: selectedRole === role.id ? `0 6px 20px ${pAccent}30` : "0 1px 3px rgba(0,0,0,0.05)",
+                  }}>
+                    <span style={{ fontSize: 28 }}>{role.icon}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: selectedRole === role.id ? COLORS.dark : COLORS.body, textAlign: "center" }}>{role.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeRole && (() => {
+              const pf = factories.find(f => f.id === activeRole.primaryFactory);
+              const accent = pf?.accent || COLORS.blue;
+              return (
+                <div style={{ background: COLORS.bgCard, borderRadius: 20, overflow: "hidden", border: "1px solid #E5E7EB", boxShadow: "0 4px 24px rgba(0,0,0,0.06)" }}>
+                  <div style={{ padding: "24px 28px", background: `${accent}08`, borderBottom: `1px solid ${accent}20` }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}>
+                      <span style={{ fontSize: 36 }}>{activeRole.icon}</span>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Current: {activeRole.label}</div>
+                        <h3 style={{ fontSize: 22, fontWeight: 800, color: COLORS.dark, margin: "2px 0 0" }}>New Role: <span style={{ color: accent }}>{activeRole.newTitle}</span></h3>
+                      </div>
+                    </div>
+                    <p style={{ fontSize: 14, color: COLORS.body, lineHeight: 1.7, margin: 0 }}>{activeRole.summary}</p>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
+                    <div style={{ padding: "20px 28px", borderRight: "1px solid #E5E7EB" }}>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: accent, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>What Changes</div>
+                      {activeRole.whatChanges.map((item, i) => (
+                        <div key={i} style={{ display: "flex", gap: 10, marginBottom: 10, alignItems: "flex-start" }}>
+                          <div style={{ width: 6, height: 6, borderRadius: 3, background: accent, marginTop: 6, flexShrink: 0 }} />
+                          <span style={{ fontSize: 13, color: COLORS.body, lineHeight: 1.5 }}>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ padding: "20px 28px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: COLORS.purple, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>What Stays the Same</div>
+                      <p style={{ fontSize: 13, color: COLORS.body, lineHeight: 1.7, margin: 0 }}>{activeRole.whatStays}</p>
+                    </div>
+                  </div>
+                  <div style={{ padding: "16px 28px 20px", background: "#F9FAFB", borderTop: "1px solid #E5E7EB" }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Your Factory</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {activeRole.factories.map((fid) => {
+                        const f = factories.find(ff => ff.id === fid);
+                        if (!f) return null;
+                        return (
+                          <button key={fid} onClick={() => { setView("pipeline"); setActiveFactory(fid); }} style={{
+                            display: "flex", alignItems: "center", gap: 8, padding: "8px 16px",
+                            background: fid === activeRole.primaryFactory ? f.accent : `${f.accent}12`,
+                            border: `1px solid ${f.accent}50`, borderRadius: 12, cursor: "pointer",
+                            fontSize: 12, fontWeight: 700, color: COLORS.dark, transition: "all 0.2s",
+                          }}>
+                            <span>{f.icon}</span> {f.fullName}
+                            {fid === activeRole.primaryFactory && <span style={{ fontSize: 10, opacity: 0.7 }}>(primary)</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {!activeRole && (
+              <div style={{ textAlign: "center", padding: "60px 20px", color: COLORS.muted }}>
+                <div style={{ fontSize: 40, marginBottom: 12 }}>{"\u{1F446}"}</div>
+                <div style={{ fontSize: 16, fontWeight: 600 }}>Select your role above to see where you fit</div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* VIEW: ROLES */}
+        {view === "roles" && (
+          <div>
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.dark, margin: "0 0 6px" }}>Roles in the Factory Model</h2>
+              <p style={{ fontSize: 14, color: COLORS.muted, margin: 0, maxWidth: 700, lineHeight: 1.6 }}>
+                Every factory has the same four roles working together. The magic is in how they interact — Vertical Owners set direction, Factory Leads run the operation, Factory Builders improve the system, and Skill Builders encode the expertise that AI agents use to do the work.
+              </p>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {[
+                { title: "Vertical Owner", color: COLORS.blue, icon: "\u{1F9ED}", oneLiner: "Owns initiatives from idea to revenue across all factories.", owns: "What gets built and whether it works", notThis: "Managing factory operations \u2014 that's the Factory Lead", example: "PM/UX leaders steering initiatives through the pipeline" },
+                { title: "Factory Lead", color: COLORS.green, icon: "\u{1F3ED}", oneLiner: "Runs the factory. Owns capacity, quality, and improvement.", owns: "How much work flows through, how good the output is, and making it better", notThis: "Letting the loudest Vertical Owner always win priority \u2014 use data", example: "Arbitrates when 3 initiatives compete for Engineering capacity" },
+                { title: "Factory Builder", color: COLORS.purple, icon: "\u{1F528}", oneLiner: "Builds the tooling that makes the factory faster and smarter.", owns: "Agentic infrastructure, automation, and developer experience", notThis: "Building tools nobody uses \u2014 their metric is factory output, not code elegance", example: "Platform Engineers building CI/CD, Sales Engineers automating demo environments" },
+                { title: "Skill Builder", color: COLORS.coral, icon: "\u{1F9E0}", oneLiner: "Domain expert who encodes their knowledge into AI-consumable skills.", owns: "Taking expertise out of their head and making it reusable at scale", notThis: "Hoarding expertise or insisting on doing work manually \u2014 encode it, don't bottleneck it", example: "Senior AMs encoding QBR playbooks, security engineers building threat-model harnesses" },
+                { title: "Agentic Layer", color: COLORS.yellow, icon: "\u{1F916}", oneLiner: "AI tools (Claude, Codex) that do the production work, guided by skills.", owns: "Volume execution \u2014 code, content, decks, analysis at scale", notThis: "Autonomous decision-making \u2014 output quality reflects skill quality, nothing more", example: "The conveyor belt. Without skills it's generic. With great skills it's expert-grade." },
+              ].map((role) => (
+                <div key={role.title} style={{ background: COLORS.bgCard, borderRadius: 16, border: "1px solid #E5E7EB", padding: "18px 24px", display: "flex", gap: 16, alignItems: "flex-start" }}>
+                  <span style={{ fontSize: 26, flexShrink: 0, marginTop: 2 }}>{role.icon}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                      <div style={{ width: 8, height: 8, borderRadius: 4, background: role.color }} />
+                      <span style={{ fontSize: 15, fontWeight: 800, color: COLORS.dark }}>{role.title}</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: COLORS.body, marginBottom: 10, lineHeight: 1.5 }}>{role.oneLiner}</div>
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                      <div style={{ flex: "1 1 200px", padding: "8px 12px", borderRadius: 10, background: `${role.color}08`, border: `1px solid ${role.color}20` }}>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: role.color, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>Owns</div>
+                        <div style={{ fontSize: 11, color: COLORS.body, lineHeight: 1.4 }}>{role.owns}</div>
+                      </div>
+                      <div style={{ flex: "1 1 200px", padding: "8px 12px", borderRadius: 10, background: `${COLORS.red}06`, border: `1px solid ${COLORS.red}15` }}>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: COLORS.red, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>Not This</div>
+                        <div style={{ fontSize: 11, color: COLORS.body, lineHeight: 1.4 }}>{role.notThis}</div>
+                      </div>
+                      <div style={{ flex: "1 1 200px", padding: "8px 12px", borderRadius: 10, background: "#F9FAFB", border: "1px solid #E5E7EB" }}>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>Example</div>
+                        <div style={{ fontSize: 11, color: COLORS.muted, lineHeight: 1.4 }}>{role.example}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: PIPELINE */}
+        {view === "pipeline" && (
+          <>
+            <div style={{ marginBottom: 20 }}>
+              <SectionLabel>Initiative Pipeline — Click a factory to explore</SectionLabel>
+              <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
+                {factories.map((f, i) => (
+                  <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 4, flex: "1 1 0", minWidth: 100 }}>
+                    <button onClick={() => handleFactoryClick(f.id)} style={{
+                      display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "12px 8px", width: "100%",
+                      background: activeFactory === f.id ? f.accent : COLORS.bgCard,
+                      border: `2px solid ${activeFactory === f.id ? f.accent : "#E5E7EB"}`,
+                      borderRadius: 14, cursor: "pointer", transition: "all 0.2s",
+                      transform: activeFactory === f.id ? "translateY(-3px)" : "none",
+                      boxShadow: activeFactory === f.id ? `0 6px 20px ${f.accent}30` : "0 1px 3px rgba(0,0,0,0.05)",
+                    }}>
+                      <span style={{ fontSize: 22 }}>{f.icon}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: activeFactory === f.id ? COLORS.dark : COLORS.body, textAlign: "center", lineHeight: 1.2 }}>{f.name}</span>
+                    </button>
+                    {i < factories.length - 1 && <Arrow />}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {active && (
+              <div ref={detailRef} style={{ background: COLORS.bgCard, borderRadius: 20, overflow: "hidden", border: "1px solid #E5E7EB", boxShadow: "0 4px 24px rgba(0,0,0,0.06)", marginBottom: 20 }}>
+                <div style={{ padding: "24px 28px 18px", borderBottom: "1px solid #E5E7EB" }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                        <span style={{ fontSize: 28 }}>{active.icon}</span>
+                        <div>
+                          <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.dark, margin: 0 }}>{active.fullName}</h2>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: active.accent }}>{active.tagline}</span>
+                        </div>
+                      </div>
+                      <p style={{ fontSize: 13, color: COLORS.body, margin: "6px 0 0", maxWidth: 560, lineHeight: 1.6 }}>{active.description}</p>
+                    </div>
+                    <div style={{ padding: "10px 18px", borderRadius: 12, background: `${active.accent}10`, border: `1px solid ${active.accent}30`, textAlign: "center" }}>
+                      <div style={{ fontSize: 9, fontWeight: 700, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Key Metric</div>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: active.accent, marginTop: 3 }}>{active.metric}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ padding: "12px 28px", background: `${active.accent}05`, borderBottom: "1px solid #E5E7EB" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontSize: 9, fontWeight: 700, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>IN</span>
+                      <span style={{ padding: "5px 12px", background: COLORS.bgCard, borderRadius: 20, fontSize: 11, fontWeight: 600, color: COLORS.body, border: "1px solid #E5E7EB" }}>{active.input}</span>
+                    </div>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L14 7M19 12L14 17" stroke={active.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontSize: 9, fontWeight: 700, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>OUT</span>
+                      <span style={{ padding: "5px 12px", background: active.accent, borderRadius: 20, fontSize: 11, fontWeight: 700, color: COLORS.dark }}>{active.output}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ padding: "16px 28px 6px" }}>
+                  <SectionLabel>Agentic Conveyor Belt — AI agents processing work items</SectionLabel>
+                  <ConveyorBelt items={active.conveyorItems} accent={active.accent} />
+                </div>
+
+                <div style={{ padding: "10px 28px 16px" }}>
+                  <SectionLabel>Skills — Built by domain experts, used by AI agents</SectionLabel>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {active.skills.map((skill) => <SkillCard key={skill.name} skill={skill} accent={active.accent} />)}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginTop: 24 }}>
+              <SectionLabel>System Infrastructure — Required to make the factory model work</SectionLabel>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {[
+                  { icon: "\u{1F50D}", title: "Evaluation Layer", color: COLORS.green, text: "Every skill's output gets scored automatically and spot-checked by humans. This is how you know the factory is producing quality, not just volume. Without this layer, bad skills degrade output silently." },
+                  { icon: "\u{1F504}", title: "Feedback Loops", color: COLORS.blue, text: "Data must flow backwards through the pipeline. Sales win/loss data refines Strategy. Ops deployment issues improve Engineering harnesses. Marketing conversion data sharpens Product specs. Without these loops, factories optimize locally but miss global opportunities." },
+                  { icon: "\u{1F4CA}", title: "Factory Metrics Dashboard", color: COLORS.coral, text: "Each factory needs real-time visibility into throughput, cycle time, and quality. A unified dashboard shows work flowing through the entire pipeline \u2014 bottlenecks become visible instantly and resource allocation becomes data-driven." },
+                  { icon: "\u{1F4C8}", title: "Skill Maturity Levels", color: COLORS.purple, text: "Every skill progresses through 4 levels: L1 (Manual) \u2192 L2 (Templated) \u2192 L3 (AI-Assisted) \u2192 L4 (Fully Autonomous). Tracking maturity across all factories helps prioritize investment and gives skill builders a clear progression path." },
+                  { icon: "\u{1F6D1}", title: "Manual Override Path", color: COLORS.red, text: "Not everything belongs on the conveyor belt. When work is too novel, too complex, or too high-stakes for current skills, any team member can bypass the factory and do it the traditional way. Rule: every override must produce a post-mortem that feeds the skill backlog \u2014 the goal is to never override for the same reason twice." },
+                  { icon: "\u{1F5C2}\uFE0F", title: "Shared Skill Registry", color: COLORS.yellow, text: "Skills like brand compliance, security scanning, and data validation are useful across multiple factories. A versioned shared registry ensures improvements propagate everywhere and domain expertise compounds organization-wide." },
+                ].map((note) => (
+                  <div key={note.title} style={{ display: "flex", alignItems: "flex-start", gap: 14, padding: "14px 20px", background: COLORS.bgCard, borderRadius: 14, border: "1px solid #E5E7EB" }}>
+                    <span style={{ fontSize: 18, flexShrink: 0, marginTop: 1 }}>{note.icon}</span>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: COLORS.dark, marginBottom: 2 }}>{note.title}</div>
+                      <div style={{ fontSize: 12, color: COLORS.muted, lineHeight: 1.6 }}>{note.text}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<FactoryModelPrototype />);
+  </script>
+</body>
+</html>
